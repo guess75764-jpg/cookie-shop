@@ -7,7 +7,7 @@
  *  편집기에 붙여넣고 저장하세요. 자세한 순서는 README.md 1단계를 보세요.
  *
  *  시트 구성 (setup 을 실행하면 자동으로 만들어져요)
- *   - 설정         : 주문받기, 마감일시, 계좌, 배송비, 택배사, 입금확인키
+ *   - 설정         : 주문받기, 마감일시, 계좌, 배송비, 무료배송기준, 택배사, 입금확인키
  *   - 상품         : 사이트에 보이는 쿠키 목록 (여기를 고치면 사이트에 바로 반영)
  *   - 주문접수     : 들어온 모든 주문 (상태: 입금대기 / 입금확인 / 취소)
  *   - 입금확인     : 입금이 확인된 주문만, 주문번호 순서대로 (엑셀로 내려받는 시트)
@@ -15,7 +15,7 @@
  * ================================================================
  */
 
-const VERSION = '2026-12-02b';
+const VERSION = '2026-12-02c';
 
 const SHEETS = {
   settings: '설정',
@@ -54,6 +54,7 @@ const SETTING_ROWS = [
   ['계좌번호', '3333-00-0000000', '⚠️ 실제 가게 계좌번호로 꼭 바꿔주세요'],
   ['예금주', '홍길동', '⚠️ 실제 예금주 이름으로 꼭 바꿔주세요'],
   ['배송비', '4000', '숫자만 적어주세요. 0이면 무료배송'],
+  ['무료배송기준', '', '상품 금액이 이 금액 이상이면 배송비 0원. 예) 100000  — 비워두면 사용 안 함'],
   ['택배사', '우체국택배', '배송 조회 화면에 운송장번호와 함께 보여요'],
   ['입금확인키', '', '자동으로 만들어져요. 아이폰 단축어에 넣는 비밀번호라 다른 사람에게 알려주면 안 돼요.'],
 ];
@@ -217,6 +218,7 @@ function apiShop_() {
     closedReason: closed,
     deadline: s.deadline ? fmt_(s.deadline, 'M월 d일 HH:mm') : '',
     shippingFee: s.shippingFee,
+    freeShippingOver: s.freeShippingOver,
     bank: s.bank,
     carrier: s.carrier,
     products: readProducts_().filter(function (p) { return p.onSale; }).map(function (p) {
@@ -280,7 +282,7 @@ function apiOrder_(body) {
     }
 
     const subtotal = lines.reduce(function (sum, l) { return sum + l.price * l.qty; }, 0);
-    const shipping = s.shippingFee;
+    const shipping = shippingFor_(s, subtotal);
     const total = subtotal + shipping;
     if (body.expectedTotal !== undefined && body.expectedTotal !== null && Number(body.expectedTotal) !== total) {
       return fail_('PRICE_CHANGED', '그사이 가격이나 배송비가 바뀌었어요. 바뀐 금액을 확인하고 다시 주문해 주세요.');
@@ -628,9 +630,16 @@ function getSettings_() {
     deadline: parseDateTime_(v('주문마감일시')),
     bank: { name: str_(v('은행')), account: str_(v('계좌번호')), holder: str_(v('예금주')) },
     shippingFee: Math.max(0, toInt_(v('배송비'), 0)),
+    freeShippingOver: Math.max(0, toInt_(v('무료배송기준'), 0)), // 0 이면 사용 안 함
     carrier: str_(v('택배사')),
     depositKey: str_(v('입금확인키')),
   };
+}
+
+/** 배송비: 상품 금액이 무료배송 기준 이상이면 0원 */
+function shippingFor_(s, subtotal) {
+  if (s.freeShippingOver > 0 && subtotal >= s.freeShippingOver) return 0;
+  return s.shippingFee;
 }
 
 function closedReason_(s, now) {

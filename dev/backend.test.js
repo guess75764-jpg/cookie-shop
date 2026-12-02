@@ -52,7 +52,7 @@ test('처음 설정: 시트 5개, 입금확인키, 시간대, 메뉴', () => {
   env.call('setup');
   assert.equal(env.depositKey(), key);
   assert.equal(env.getSetting('배송비'), '3000');
-  assert.equal(env.sheet('설정').rowsAsObjects().length, 8);
+  assert.equal(env.sheet('설정').rowsAsObjects().length, 9);
   assert.equal(env.sheet('상품').rowsAsObjects().length, 4);
 
   env.call('onOpen');
@@ -188,6 +188,30 @@ test('품절·재고 부족이면 주문 안 받고 재고도 그대로', () => 
   const again = order(env, { items: [{ code: 'C4', qty: 1 }] });
   assert.equal(again.code, 'SOLD_OUT');
   assert.ok(again.message.includes('품절'));
+});
+
+test('무료배송 기준: 상품 금액이 기준 이상이면 배송비 0원', () => {
+  const env = freshEnv();
+  env.setSetting('배송비', '3500');
+  env.setSetting('무료배송기준', '100000');
+  const shop = env.get({ action: 'shop' });
+  assert.equal(shop.shippingFee, 3500);
+  assert.equal(shop.freeShippingOver, 100000);
+  // 99,000원 → 배송비 3,500원
+  let r = order(env, { items: [{ code: 'C2', qty: 33 }], expectedTotal: 99000 + 3500 });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.order.shippingFee, 3500);
+  assert.equal(r.order.total, 102500);
+  // 정확히 100,000원 → 무료
+  r = order(env, { items: [{ code: 'C1', qty: 20 }, { code: 'C2', qty: 10 }], expectedTotal: 100000 });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.order.shippingFee, 0);
+  assert.equal(r.order.total, 100000);
+  // 기준을 비우면 다시 고정 배송비
+  env.setSetting('무료배송기준', '');
+  assert.equal(env.get({ action: 'shop' }).freeShippingOver, 0);
+  r = order(env, { items: [{ code: 'C1', qty: 1 }], expectedTotal: 7000 });
+  assert.equal(r.order.shippingFee, 3500);
 });
 
 test('그사이 가격이 바뀌면 PRICE_CHANGED (기록·재고 변화 없음)', () => {

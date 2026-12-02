@@ -245,6 +245,32 @@ test('고르는 사이 가격이 바뀌면 바뀐 금액을 보여주고 다시 
   await page.context().close();
 });
 
+test('무료배송 기준을 넘으면 장바구니·금액 확인에서 배송비 무료', async () => {
+  server.env.setSetting('배송비', '3500');
+  server.env.setSetting('무료배송기준', '100000');
+  const page = await openPage();
+  try {
+    await page.waitForSelector(card('C4'));
+    for (let i = 0; i < 5; i++) await page.click(plus('C4')); // 90,000원
+    assert.equal(await page.textContent('#cart-total'), '총 93,500원');
+    assert.equal(await page.textContent('#cart-ship'), '배송비 3,500원 포함');
+    await page.click(plus('C4')); // 108,000원
+    assert.equal(await page.textContent('#cart-total'), '총 108,000원');
+    assert.equal(await page.textContent('#cart-ship'), '배송비 무료');
+    await page.click('#to-checkout');
+    assert.match(await page.innerText('#summary'), /배송비 \(100,000원 이상 무료\)\s+무료/);
+    await fillOrderForm(page, { name: '정하늘', phone: '010-3333-4444', addr1: '인천시 연수구 별빛로 5' });
+    await page.click('#submit-btn');
+    await page.waitForSelector('#step-done:not([hidden])');
+    assert.match(await page.innerText('#done'), /108,000원/);
+    assert.equal(orders().at(-1)['배송비'], 0);
+  } finally {
+    server.env.setSetting('배송비', '4000');
+    server.env.setSetting('무료배송기준', '');
+    await page.context().close();
+  }
+});
+
 test('남은 수량까지만 담기고, 품절은 표시', async () => {
   server.env.sheet('상품').getRange(5, 6).setValue(2); // 선물세트 2개 남음
   server.env.sheet('상품').getRange(3, 6).setValue(0); // 진저브레드맨 품절

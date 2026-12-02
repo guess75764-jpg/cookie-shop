@@ -329,8 +329,10 @@
     });
     const count = lines.reduce((s, l) => s + l.qty, 0);
     const subtotal = lines.reduce((s, l) => s + l.amount, 0);
-    const shipping = count ? Number(state.shop.shippingFee || 0) : 0;
-    return { lines, count, subtotal, shipping, total: subtotal + shipping };
+    const shop = state.shop || {};
+    const freeOver = Number(shop.freeShippingOver || 0); // 무료배송 기준 (0 이면 없음)
+    const shipping = !count || (freeOver > 0 && subtotal >= freeOver) ? 0 : Number(shop.shippingFee || 0);
+    return { lines, count, subtotal, shipping, freeOver, total: subtotal + shipping };
   }
 
   function updateCart() {
@@ -386,7 +388,9 @@
       el('ul', { class: 'sum-lines' }, t.lines.map((l) =>
         el('li', null, el('span', null, l.name + ' × ' + l.qty), el('span', null, won(l.amount))))),
       el('div', { class: 'sum-row' }, el('span', null, '상품 금액'), el('span', null, won(t.subtotal))),
-      el('div', { class: 'sum-row' }, el('span', null, '배송비'), el('span', null, t.shipping ? won(t.shipping) : '무료')),
+      el('div', { class: 'sum-row' },
+        el('span', null, '배송비', t.freeOver > 0 ? el('small', { class: 'sum-note' }, ' (' + won(t.freeOver) + ' 이상 무료)') : null),
+        el('span', null, t.shipping ? won(t.shipping) : '무료')),
       el('div', { class: 'sum-total' }, el('span', null, '총 결제 금액'), el('strong', { id: 'sum-total' }, won(t.total))));
     $('#submit-btn').textContent = won(t.total) + ' 주문하기';
   }

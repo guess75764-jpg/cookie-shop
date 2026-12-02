@@ -248,6 +248,7 @@ main { padding-top: 18px; padding-bottom: 40px; }
 .sum-lines li, .sum-row, .sum-total { display: flex; justify-content: space-between; gap: 12px; }
 .sum-lines li { padding: 4px 0; }
 .sum-row { color: var(--muted); padding: 3px 0; }
+.sum-note { font-size: 12.5px; }
 .sum-total { margin-top: 10px; padding-top: 12px; border-top: 2px solid var(--ink); align-items: baseline; font-weight: 700; }
 .sum-total strong { color: var(--accent); font-family: 'Jua', sans-serif; font-weight: 400; font-size: 28px; }
 
