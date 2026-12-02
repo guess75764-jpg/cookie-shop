@@ -1,6 +1,8 @@
 # 🍪 기념일 쿠키 주문 사이트 (설치·운영 안내서)
 
 크리스마스, 발렌타인데이처럼 기념일마다 쿠키를 예약 판매하는 사이트예요.
+
+> 📘 **처음부터 내 계정으로 세팅하고 운영하는 방법은 [`docs/handover-guide.pdf`](docs/handover-guide.pdf)(인수인계 가이드)를 보세요.** Claude Code에 넣을 프롬프트도 들어 있어요.
 **운영비 0원**이 목표라서 구글 시트를 주문 장부(=엑셀)로 쓰고, 사이트는 무료로 올려요.
 
 | 미리보기 | |
@@ -49,6 +51,7 @@ cookie-shop/
 ├─ apps-script/
 │  └─ Code.gs         ← 구글 시트에 붙여넣는 주문 서버 코드
 ├─ dev/               ← 테스트용 (운영에는 필요 없어요)
+├─ docs/              ← 인수인계 가이드 (handover-guide.pdf, 원본 handover.html)
 ├─ screenshots/       ← 화면 미리보기
 ├─ README.md          ← 이 안내서
 ├─ PROGRESS.md        ← 진행 상황, 아직 확인 못 한 것, 다음 할 일

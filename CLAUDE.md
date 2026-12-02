@@ -15,6 +15,7 @@
   - `doGet?action=shop`, `doPost` action = `order` | `track` | `deposit`(key 필요)
   - 시트: 설정 / 상품 / 주문접수 / 입금확인 / 입금문자기록. 열 순서는 `OC`/`PC`/`PRC` 상수가 약속 — 새 열은 맨 오른쪽에만
   - `onEdit` 단순 트리거: [주문접수] 상태 변경 → [입금확인] 시트·재고 동기화
+- `docs/` — 사장님용 인수인계 가이드 `handover-guide.pdf` (원본 `handover.html`, 그림 `docs/assets/`). 사이트·설정이 바뀌면 가이드도 맞춰 고치고 PDF 다시 만들기
 - `dev/` — 테스트·미리보기 (운영과 무관)
   - `gas-mock.js`: SpreadsheetApp 등 모의 (숫자·날짜·수식 자동 변환 흉내 포함)
   - `server.js`: 사이트 :8787 + 가짜 Apps Script :8788 (302 리다이렉트, OPTIONS 거절 — 실제 구글과 같게)
@@ -31,4 +32,5 @@
 - 전체 테스트: `node --test dev/*.test.js`
 - 화면 캡처 다시 만들기: `SCREENSHOTS=1 node --test dev/e2e.test.js` → `screenshots/`
 - 로컬 미리보기: `node dev/server.js`
+- 인수인계 가이드 PDF 다시 만들기: `node dev/make-handover-pdf.js` (구글 웹폰트 사용, 인터넷 필요)
 - Playwright 는 이 환경에 미리 설치돼 있음 (npm 설치 불필요, 의존성 없음)
