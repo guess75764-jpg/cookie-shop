@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ko" data-theme="christmas">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>크리스마스 쿠키 예약 | 빵빵 상점</title>
+  <meta name="description" content="정성껏 구운 크리스마스 쿠키를 한정 수량으로 예약받아요.">
+  <!-- 카카오톡·인스타그램에 링크를 보낼 때 보이는 미리보기 문구 -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="빵빵 상점 · 크리스마스 쿠키 예약">
+  <meta property="og:description" content="정성껏 구운 크리스마스 쿠키를 한정 수량으로 예약받아요.">
+  <meta name="theme-color" content="#1d4f37">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="snow" aria-hidden="true"></div>
+    <div class="wrap hero-inner">
+      <p class="shop-name" data-text="shopName"></p>
+      <h1 class="hero-title" data-text="seasonTitle">크리스마스 쿠키 예약</h1>
+      <p class="hero-sub" data-text="seasonSubtitle"></p>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="메뉴">
+    <div class="wrap tabs-inner">
+      <a href="#order" class="tab" id="tab-order">🍪 주문하기</a>
+      <a href="#track" class="tab" id="tab-track">🚚 배송 조회</a>
+    </div>
+  </nav>
+
+  <main class="wrap" id="main">
+    <div id="banner" role="status" aria-live="polite"></div>
+
+    <!-- ===================== 주문하기 ===================== -->
+    <section id="view-order" aria-label="주문하기">
+      <ol class="steps" aria-label="주문 순서">
+        <li data-step="pick"><b>1</b>쿠키 고르기</li>
+        <li data-step="price"><b>2</b>금액 확인</li>
+        <li data-step="form"><b>3</b>주문서 작성</li>
+        <li data-step="pay"><b>4</b>입금하기</li>
+      </ol>
+
+      <!-- 1. 쿠키 고르기 -->
+      <section id="step-pick">
+        <ul class="notice" id="notice-list"></ul>
+        <div class="grid" id="products" aria-live="polite"></div>
+      </section>
+
+      <!-- 2·3. 금액 확인 + 주문서 -->
+      <section id="step-checkout" hidden>
+        <button type="button" class="link-btn" id="back-to-pick">← 쿠키 다시 고르기</button>
+
+        <h2 class="sec-title" id="checkout-title" tabindex="-1"><span class="num">2</span>총 금액 확인</h2>
+        <div class="panel summary" id="summary"></div>
+
+        <h2 class="sec-title"><span class="num">3</span>주문서 작성</h2>
+        <form id="order-form" class="panel form" novalidate>
+          <div class="field">
+            <label for="f-name">입금자 성함 <em>필수</em></label>
+            <input id="f-name" name="name" type="text" autocomplete="name" maxlength="20" placeholder="예) 김민지" aria-describedby="help-name err-name">
+            <p class="help" id="help-name">통장에 찍히는 입금자 이름과 똑같이 적어주세요. 이름이 같아야 입금이 자동으로 확인돼요.</p>
+            <p class="field-error" id="err-name"></p>
+          </div>
+
+          <div class="field">
+            <label for="f-phone">전화번호 <em>필수</em></label>
+            <input id="f-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" aria-describedby="err-phone">
+            <p class="field-error" id="err-phone"></p>
+          </div>
+
+          <div class="field">
+            <label for="f-addr1">받으실 주소 <em>필수</em></label>
+            <div class="addr-row">
+              <input id="f-zip" name="zip" type="text" inputmode="numeric" maxlength="5" placeholder="우편번호" aria-label="우편번호">
+              <button type="button" class="btn btn-soft" id="addr-search">주소 검색</button>
+            </div>
+            <input id="f-addr1" name="addr1" type="text" autocomplete="street-address" maxlength="120" placeholder="도로명 주소" aria-describedby="err-addr">
+            <input id="f-addr2" name="addr2" type="text" maxlength="70" placeholder="상세 주소 (동·호수)" aria-label="상세 주소">
+            <p class="field-error" id="err-addr"></p>
+          </div>
+
+          <div class="field">
+            <span class="label">입금 계좌</span>
+            <div class="bank-box" id="bank-box"></div>
+          </div>
+
+          <div class="field">
+            <label for="f-request">요청 사항 <span class="optional">선택</span></label>
+            <textarea id="f-request" name="request" rows="3" maxlength="300" placeholder="예) 선물 포장 부탁드려요 / 문 앞에 놓아주세요"></textarea>
+          </div>
+
+          <div class="field agree">
+            <label class="check">
+              <input id="f-agree" type="checkbox" aria-describedby="err-agree">
+              <span>[필수] 개인정보 수집·이용에 동의해요</span>
+            </label>
+            <details class="privacy">
+              <summary>자세히 보기</summary>
+              <div id="privacy-detail"></div>
+            </details>
+            <p class="field-error" id="err-agree"></p>
+          </div>
+
+          <!-- 자동 등록 프로그램을 막는 숨김 칸 (사람에게는 보이지 않아요) -->
+          <div class="hp" aria-hidden="true">
+            <label for="f-website">website</label>
+            <input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+
+          <p class="form-error" id="form-error" role="alert"></p>
+          <button type="submit" class="btn btn-primary btn-big" id="submit-btn">주문하기</button>
+        </form>
+      </section>
+
+      <!-- 4. 주문 완료 → 입금 안내 -->
+      <section id="step-done" hidden>
+        <div class="panel done" id="done" tabindex="-1"></div>
+      </section>
+    </section>
+
+    <!-- ===================== 배송 조회 ===================== -->
+    <section id="view-track" hidden aria-label="배송 조회">
+      <h2 class="sec-title">배송 조회</h2>
+      <form id="track-form" class="panel form" novalidate>
+        <p class="help lead">주문할 때 적은 <b>입금자 성함</b>과 <b>전화번호</b>로 주문 상태와 운송장번호를 확인할 수 있어요.</p>
+        <div class="field">
+          <label for="t-name">입금자 성함</label>
+          <input id="t-name" type="text" autocomplete="name" maxlength="20" placeholder="예) 김민지">
+        </div>
+        <div class="field">
+          <label for="t-phone">전화번호</label>
+          <input id="t-phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000">
+        </div>
+        <p class="form-error" id="track-error" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-big" id="track-btn">조회하기</button>
+      </form>
+      <div id="track-result" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <!-- 화면 아래 장바구니 막대 -->
+  <div class="cartbar" id="cartbar" hidden>
+    <div class="wrap cartbar-inner">
+      <div class="cart-info">
+        <span class="cart-count" id="cart-count"></span>
+        <strong class="cart-total" id="cart-total" aria-live="polite"></strong>
+        <span class="cart-ship" id="cart-ship"></span>
+      </div>
+      <button type="button" class="btn btn-primary" id="to-checkout">주문하기 →</button>
+    </div>
+  </div>
+
+  <!-- 주소 검색 창 -->
+  <div class="layer" id="postcode-layer" hidden>
+    <div class="layer-box" role="dialog" aria-modal="true" aria-label="주소 검색">
+      <button type="button" class="layer-close" id="postcode-close" aria-label="닫기">✕</button>
+      <div id="postcode-box" class="postcode-box"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <footer class="footer">
+    <div class="wrap" id="footer"></div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

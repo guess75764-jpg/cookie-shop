@@ -1,0 +1,361 @@
+/* =================================================================
+   🎨 테마 색상 — 기념일마다 config.js 의 theme 만 바꾸면 아래 색이 적용돼요.
+   새 테마를 만들고 싶으면 [data-theme="..."] 묶음을 하나 복사해서 색만 바꾸세요.
+   ================================================================= */
+:root,
+[data-theme="christmas"] {
+  --bg: #fbf6ee;          /* 페이지 바탕 */
+  --card: #ffffff;        /* 카드 바탕 */
+  --soft: #f4ecdf;        /* 연한 강조 바탕 */
+  --line: #eadfcd;        /* 테두리 */
+  --ink: #2f2219;         /* 글자 */
+  --muted: #7d6b5d;       /* 흐린 글자 */
+  --primary: #1f5b3f;     /* 버튼·강조 (전나무 초록) */
+  --primary-ink: #ffffff;
+  --accent: #c8102e;      /* 가격·포인트 (크리스마스 빨강) */
+  --gold: #e0b356;
+  --hero-from: #1f5b3f;
+  --hero-to: #12372a;
+  --hero-ink: #fffaf0;
+}
+
+[data-theme="valentine"] {
+  --bg: #fff6f8;
+  --soft: #fde8ee;
+  --line: #f4d3dd;
+  --ink: #3a1f2b;
+  --muted: #8a6573;
+  --primary: #b3264f;
+  --accent: #d6336c;
+  --gold: #f7c6d6;
+  --hero-from: #c2185b;
+  --hero-to: #7d1240;
+  --hero-ink: #fff7fa;
+}
+
+[data-theme="basic"] {
+  --bg: #faf7f2;
+  --soft: #f3ebe0;
+  --line: #e8dccb;
+  --ink: #33261c;
+  --muted: #7f6c5c;
+  --primary: #7a5230;
+  --accent: #b5651d;
+  --gold: #f0c987;
+  --hero-from: #8a5a35;
+  --hero-to: #553620;
+  --hero-ink: #fffaf3;
+}
+
+/* ================================================================= */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Gowun Dodum', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+body.has-cartbar { padding-bottom: 96px; }
+h1, h2, h3, .jua { font-family: 'Jua', 'Gowun Dodum', sans-serif; font-weight: 400; }
+button, input, textarea { font: inherit; color: inherit; }
+img { max-width: 100%; display: block; }
+[hidden] { display: none !important; }
+.wrap { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 16px; }
+
+/* ---------- 머리 부분 ---------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--hero-from), var(--hero-to));
+  color: var(--hero-ink);
+  text-align: center;
+}
+.hero-inner { position: relative; padding: 44px 16px 40px; }
+.shop-name {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 3px 14px;
+  border: 1px solid var(--gold);
+  border-color: color-mix(in srgb, var(--gold) 70%, transparent);
+  border-radius: 999px;
+  color: var(--gold);
+  font-size: 14px;
+  letter-spacing: .04em;
+}
+.shop-name:empty { display: none; }
+.hero-title { margin: 0; font-size: clamp(30px, 8vw, 44px); line-height: 1.25; }
+.hero-sub { margin: 10px auto 0; max-width: 30em; opacity: .9; font-size: 15px; }
+.hero::after { /* 아래쪽 물결 장식 */
+  content: '';
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 18px;
+  background: radial-gradient(circle at 12px -4px, transparent 13px, var(--bg) 14px) repeat-x;
+  background-size: 24px 18px;
+}
+
+/* 크리스마스 테마의 눈 내리는 효과 */
+.snow { display: none; }
+[data-theme="christmas"] .snow {
+  display: block;
+  position: absolute; inset: -200px 0 0 0;
+  pointer-events: none;
+  opacity: .55;
+  background-image:
+    radial-gradient(3px 3px at 20px 30px, #fff 50%, transparent 52%),
+    radial-gradient(2px 2px at 80px 120px, #fff 50%, transparent 52%),
+    radial-gradient(3px 3px at 140px 60px, #fff 50%, transparent 52%),
+    radial-gradient(2px 2px at 170px 170px, #fff 50%, transparent 52%),
+    radial-gradient(4px 4px at 50px 160px, #fff 50%, transparent 52%);
+  background-size: 200px 200px;
+  animation: snow 14s linear infinite;
+}
+@keyframes snow { to { transform: translateY(200px); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="christmas"] .snow { animation: none; }
+  html { scroll-behavior: auto; }
+}
+
+/* ---------- 메뉴 탭 ---------- */
+.tabs { position: sticky; top: 0; z-index: 20; background: var(--bg); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+.tabs-inner { display: flex; gap: 6px; padding-top: 8px; padding-bottom: 8px; }
+.tab {
+  flex: 1;
+  text-align: center;
+  padding: 10px 8px;
+  border-radius: 12px;
+  color: var(--muted);
+  text-decoration: none;
+  font-family: 'Jua', sans-serif;
+  font-size: 17px;
+}
+.tab[aria-current="page"] { background: var(--primary); color: var(--primary-ink); }
+
+main { padding-top: 18px; padding-bottom: 40px; }
+
+/* ---------- 안내 띠 ---------- */
+.banner {
+  display: flex; gap: 10px; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 16px; padding: 14px 16px;
+  border-radius: 14px; background: var(--soft); border: 1px solid var(--line);
+}
+.banner.closed { background: #fff3f3; border-color: #f3c7c7; color: #8a1f1f; }
+.banner.error { background: #fff7e8; border-color: #f0d7a6; color: #7a4b00; }
+.banner.setup { background: #eef5ff; border-color: #c7dbf5; color: #1d4677; }
+.banner p { margin: 0; }
+
+/* ---------- 순서 표시 ---------- */
+.steps { display: flex; gap: 4px; list-style: none; margin: 0 0 18px; padding: 0; font-size: 13px; color: var(--muted); }
+.steps li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.steps b {
+  display: grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--card); border: 2px solid var(--line); color: var(--muted);
+  font-family: 'Jua', sans-serif; font-weight: 400;
+}
+.steps li.active { color: var(--ink); font-weight: 700; }
+.steps li.active b { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+.steps li.done b { background: var(--soft); border-color: var(--primary); color: var(--primary); }
+
+/* ---------- 공지 ---------- */
+.notice { list-style: none; margin: 0 0 18px; padding: 14px 16px; background: var(--card); border: 1px dashed var(--line); border-radius: 14px; font-size: 14.5px; }
+.notice:empty { display: none; }
+.notice li { position: relative; padding-left: 18px; }
+.notice li + li { margin-top: 4px; }
+.notice li::before { content: '✦'; position: absolute; left: 0; color: var(--accent); font-size: 12px; top: 3px; }
+.notice li.deadline { font-weight: 700; color: var(--accent); }
+
+/* ---------- 쿠키 카드 ---------- */
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 640px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+.card {
+  display: flex; flex-direction: column;
+  background: var(--card);
+  border: 2px solid transparent;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(80, 50, 20, .07);
+  transition: border-color .15s, transform .15s;
+}
+.card.is-picked { border-color: var(--primary); }
+.card-img { position: relative; aspect-ratio: 1 / 1; background: var(--soft); }
+.card-img img { width: 100%; height: 100%; object-fit: cover; }
+.badge {
+  position: absolute; top: 10px; left: 10px;
+  padding: 2px 10px; border-radius: 999px;
+  font-size: 13px; font-weight: 700;
+}
+.badge.few { background: var(--accent); color: #fff; }
+.badge.sold { background: rgba(30, 20, 10, .75); color: #fff; }
+.card.is-soldout .card-img img { filter: grayscale(.7); opacity: .6; }
+.card-body { display: flex; flex-direction: column; gap: 4px; padding: 12px 12px 14px; flex: 1; }
+.card-name { margin: 0; font-size: 18px; line-height: 1.3; }
+.card-desc {
+  margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.card-price { margin: 4px 0 8px; color: var(--accent); font-weight: 700; font-size: 17px; }
+.card-foot { margin-top: auto; }
+.stepper { display: flex; align-items: center; justify-content: space-between; background: var(--soft); border-radius: 12px; padding: 4px; }
+.qty-btn {
+  width: 40px; height: 40px;
+  border: 0; border-radius: 10px;
+  background: var(--card);
+  font-size: 22px; line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(80, 50, 20, .12);
+}
+.qty-btn:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
+.qty { min-width: 2ch; text-align: center; font-family: 'Jua', sans-serif; font-size: 20px; }
+
+/* 불러오는 중 */
+.card.skeleton .card-img, .sk-line { background: linear-gradient(90deg, var(--soft) 25%, #fff 50%, var(--soft) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+.sk-line { height: 14px; border-radius: 7px; margin: 6px 0; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+.empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 30px 0; }
+
+/* ---------- 공통 상자·버튼 ---------- */
+.panel { background: var(--card); border-radius: 18px; padding: 18px; box-shadow: 0 2px 10px rgba(80, 50, 20, .06); margin-bottom: 22px; }
+.sec-title { display: flex; align-items: center; gap: 8px; margin: 6px 0 12px; font-size: 22px; }
+.sec-title:focus { outline: none; }
+.sec-title .num {
+  display: grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--primary); color: var(--primary-ink); font-size: 16px;
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 46px; padding: 0 18px;
+  border: 0; border-radius: 14px;
+  font-family: 'Jua', sans-serif; font-size: 17px;
+  cursor: pointer; text-decoration: none;
+}
+.btn:disabled { opacity: .6; cursor: progress; }
+.btn-primary { background: var(--primary); color: var(--primary-ink); }
+.btn-soft { background: var(--soft); color: var(--ink); border: 1px solid var(--line); }
+.btn-line { background: var(--card); color: var(--primary); border: 2px solid var(--primary); }
+.btn-big { width: 100%; min-height: 56px; font-size: 19px; }
+.btn-small { min-height: 34px; padding: 0 12px; font-size: 14px; border-radius: 10px; }
+.link-btn { background: none; border: 0; padding: 4px 0; margin-bottom: 8px; color: var(--muted); cursor: pointer; font-size: 15px; }
+:focus-visible { outline: 3px solid var(--gold); outline: 3px solid color-mix(in srgb, var(--primary) 55%, transparent); outline-offset: 2px; }
+
+/* ---------- 금액 요약 ---------- */
+.sum-lines { list-style: none; margin: 0 0 10px; padding: 0 0 10px; border-bottom: 1px dashed var(--line); }
+.sum-lines li, .sum-row, .sum-total { display: flex; justify-content: space-between; gap: 12px; }
+.sum-lines li { padding: 4px 0; }
+.sum-row { color: var(--muted); padding: 3px 0; }
+.sum-total { margin-top: 10px; padding-top: 12px; border-top: 2px solid var(--ink); align-items: baseline; font-weight: 700; }
+.sum-total strong { color: var(--accent); font-family: 'Jua', sans-serif; font-weight: 400; font-size: 28px; }
+
+/* ---------- 주문서 ---------- */
+.form .field { margin-bottom: 18px; }
+.form label, .form .label { display: block; margin-bottom: 6px; font-weight: 700; }
+.form label em { font-style: normal; font-size: 12px; color: var(--accent); margin-left: 4px; }
+.optional { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+.form input[type="text"], .form input[type="tel"], .form textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 16px; /* 아이폰에서 확대되지 않게 16px 이상 */
+}
+.form textarea { resize: vertical; min-height: 84px; }
+.form input:focus, .form textarea:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px var(--soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+.form input[aria-invalid="true"] { border-color: #d33; }
+.addr-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.addr-row input { flex: 1; min-width: 0; }
+#f-addr1 { margin-bottom: 8px; }
+.help { margin: 6px 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+.help.lead { margin: 0 0 16px; font-size: 14.5px; }
+.field-error, .form-error { margin: 6px 0 0; font-size: 14px; color: #c62828; font-weight: 700; }
+.field-error:empty, .form-error:empty { display: none; }
+.form-error { margin: 0 0 12px; padding: 10px 12px; background: #fff1f1; border-radius: 10px; }
+.check { display: flex !important; gap: 10px; align-items: center; cursor: pointer; }
+.check input { width: 22px; height: 22px; accent-color: var(--primary); flex: none; }
+.privacy { margin: 8px 0 0 32px; font-size: 13.5px; color: var(--muted); }
+.privacy summary { cursor: pointer; }
+.privacy p { margin: 4px 0; }
+.hp { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; overflow: hidden; }
+
+/* 입금 계좌 상자 */
+.bank-box { padding: 14px 16px; border-radius: 14px; background: var(--soft); border: 1px solid var(--line); }
+.bank-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.bank-name { font-size: 14px; color: var(--muted); }
+.bank-account { font-family: 'Jua', sans-serif; font-size: 21px; letter-spacing: .02em; }
+.bank-holder { font-size: 14px; color: var(--muted); }
+.bank-note { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); }
+
+/* ---------- 주문 완료 ---------- */
+.done { text-align: center; }
+.done:focus { outline: none; }
+.done-emoji { font-size: 52px; line-height: 1; margin: 6px 0 8px; }
+.done h2 { margin: 0 0 4px; font-size: 26px; }
+.order-no { display: inline-block; margin: 6px 0 16px; padding: 4px 14px; border-radius: 999px; background: var(--soft); font-weight: 700; }
+.pay-box { text-align: left; border: 2px solid var(--primary); border-radius: 16px; padding: 16px; margin: 0 0 16px; }
+.pay-box h3 { margin: 0 0 10px; font-size: 19px; color: var(--primary); }
+.pay-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.pay-row:last-of-type { border-bottom: 0; }
+.pay-row span { color: var(--muted); font-size: 14.5px; flex: none; }
+.pay-row strong { text-align: right; }
+.pay-amount { color: var(--accent); font-size: 22px; font-family: 'Jua', sans-serif; font-weight: 400; }
+.pay-warn { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff7e0; font-size: 14px; }
+.done-items { text-align: left; font-size: 14.5px; color: var(--muted); margin: 0 0 18px; }
+.done-actions { display: grid; gap: 10px; }
+
+/* ---------- 배송 조회 결과 ---------- */
+.track-card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(80, 50, 20, .06); }
+.track-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.track-head .meta { color: var(--muted); font-size: 14px; }
+.status { padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.status.wait { background: #fff2cc; color: #7a5600; }
+.status.paid { background: #e3f4ea; color: #1e6b3f; }
+.status.sent { background: var(--primary); color: var(--primary-ink); }
+.status.cancel { background: #eee; color: #666; }
+.track-items { margin: 0 0 8px; }
+.track-info { margin: 8px 0 0; padding: 12px; border-radius: 12px; background: var(--soft); font-size: 14.5px; }
+.track-no { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+.track-no strong { font-family: 'Jua', sans-serif; font-weight: 400; font-size: 20px; letter-spacing: .03em; }
+
+/* ---------- 화면 아래 장바구니 막대 ---------- */
+.cartbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 20px rgba(60, 40, 20, .12);
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  animation: up .2s ease-out;
+}
+@keyframes up { from { transform: translateY(100%); } }
+.cartbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cart-info { display: grid; line-height: 1.25; }
+.cart-count { font-size: 13px; color: var(--muted); }
+.cart-total { font-family: 'Jua', sans-serif; font-weight: 400; font-size: 24px; color: var(--accent); }
+.cart-ship { font-size: 12px; color: var(--muted); }
+.cartbar .btn { min-height: 52px; padding: 0 22px; }
+
+/* ---------- 주소 검색 창 ---------- */
+.layer { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .45); display: grid; place-items: center; padding: 16px; }
+.layer-box { position: relative; width: 100%; max-width: 520px; height: min(80vh, 560px); background: #fff; border-radius: 16px; overflow: hidden; padding-top: 44px; }
+.layer-close { position: absolute; top: 6px; right: 8px; width: 36px; height: 36px; border: 0; background: none; font-size: 20px; cursor: pointer; }
+.postcode-box { width: 100%; height: 100%; }
+
+/* ---------- 알림 ---------- */
+.toast {
+  position: fixed; left: 16px; right: 16px; bottom: 110px; z-index: 60;
+  width: fit-content; max-width: 480px; margin: 0 auto;
+  transform: translateY(20px);
+  padding: 10px 18px; border-radius: 14px;
+  background: rgba(30, 22, 15, .9); color: #fff; font-size: 15px; text-align: center;
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+/* ---------- 바닥글 ---------- */
+.footer { border-top: 1px solid var(--line); padding: 22px 0 30px; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+.footer p { margin: 0; }
+.footer .copy { margin-top: 6px; }
