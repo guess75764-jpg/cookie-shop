@@ -76,6 +76,7 @@ test('① 쿠키 고르기 → ② 총 금액 확인 → ③ 주문서 → ④ �
   const page = await openPage();
   await page.waitForSelector(`${card('C1')}`);
   assert.equal(await page.locator('.card').count(), 4);
+  assert.match(await page.innerText('#notice-list'), /주문 후 1시간 안에 입금해 주세요/);
   assert.equal(await page.isVisible('#cartbar'), false, '아무것도 안 고르면 장바구니 막대 없음');
   assert.equal(await page.isDisabled(minus('C1')), true);
 
@@ -87,8 +88,7 @@ test('① 쿠키 고르기 → ② 총 금액 확인 → ③ 주문서 → ④ �
   assert.equal(await page.textContent(`${card('C1')} .qty`), '2');
   assert.equal(await page.isVisible('#cartbar'), true);
   assert.equal(await page.textContent('#cart-count'), '쿠키 3개 담음');
-  assert.equal(await page.textContent('#cart-total'), '총 29,000원');
-  assert.equal(await page.textContent('#cart-ship'), '배송비 4,000원 포함');
+  assert.equal(await page.textContent('#cart-total'), '25,000원', '고르는 화면에서는 쿠키 금액만 (배송비 제외)');
   await shot(page, '1-쿠키고르기.png', false);
 
   await page.click('#to-checkout');
@@ -97,9 +97,9 @@ test('① 쿠키 고르기 → ② 총 금액 확인 → ③ 주문서 → ④ �
   const summary = await page.innerText('#summary');
   assert.match(summary, /트리 슈가쿠키 × 2\s+7,000원/);
   assert.match(summary, /크리스마스 선물세트 \(6개입\) × 1\s+18,000원/);
-  assert.match(summary, /배송비\s+4,000원/);
-  assert.equal(await page.textContent('#sum-total'), '29,000원');
-  assert.equal(await page.textContent('#submit-btn'), '29,000원 주문하기');
+  assert.match(summary, /배송비\s+3,500원\s+\(10만원 이상 무료 배송\)/);
+  assert.equal(await page.textContent('#sum-total'), '28,500원');
+  assert.equal(await page.textContent('#submit-btn'), '28,500원 주문하기');
   assert.match(await page.innerText('#bank-box'), /카카오뱅크[\s\S]*3333-12-3456789[\s\S]*예금주 김사장/);
   const active = await page.$$eval('.steps li.active', (lis) => lis.map((l) => l.dataset.step));
   assert.deepEqual(active, ['price', 'form']);
@@ -127,7 +127,7 @@ test('① 쿠키 고르기 → ② 총 금액 확인 → ③ 주문서 → ④ �
   const done = await page.innerText('#done');
   assert.match(done, /주문이 접수됐어요!/);
   assert.match(done, /주문번호 1번/);
-  assert.match(done, /입금하실 금액\s+29,000원/);
+  assert.match(done, /입금하실 금액\s+28,500원/);
   assert.match(done, /카카오뱅크 3333-12-3456789/);
   assert.match(done, /입금자명\s+김민지/);
   assert.deepEqual(await page.$$eval('.steps li.active', (lis) => lis.map((l) => l.dataset.step)), ['pay']);
@@ -144,13 +144,13 @@ test('① 쿠키 고르기 → ② 총 금액 확인 → ③ 주문서 → ④ �
   assert.equal(rows[0]['전화번호'], '010-1234-5678');
   assert.equal(rows[0]['주소'], '서울시 마포구 쿠키로 12 101동 202호');
   assert.equal(rows[0]['요청사항'], '선물 포장 부탁드려요');
-  assert.equal(rows[0]['총금액'], 29000);
+  assert.equal(rows[0]['총금액'], 28500);
   assert.equal(stock('C1'), 48);
   assert.equal(stock('C4'), 29);
   assert.deepEqual(server.preflights, [], '브라우저가 사전 확인 요청(OPTIONS)을 보내면 실제 구글에선 실패해요');
 
   // 아이폰 단축어가 입금 문자를 보냄 → 입금확인 시트에 자동 기록
-  const dep = await sendDepositSms('[카카오뱅크] 김민지(1234) 12/02 15:01 입금 29,000원 잔액 152,000원');
+  const dep = await sendDepositSms('[카카오뱅크] 김민지(1234) 12/02 15:01 입금 28,500원 잔액 152,000원');
   assert.deepEqual(dep, { ok: true, result: 'matched', orderNo: 1 });
   assert.equal(paid().length, 1);
   assert.equal(paid()[0]['입금자명'], '김민지');
@@ -167,8 +167,10 @@ test('① 쿠키 고르기 → ② 총 금액 확인 → ③ 주문서 → ④ �
   const track = await page.innerText('#track-result');
   assert.match(track, /주문번호 1번/);
   assert.match(track, /발송 완료/);
-  assert.match(track, /우체국택배 운송장번호/);
+  assert.match(track, /로젠택배 운송장번호/);
   assert.match(track, /6012345678901/);
+  assert.equal(await page.getAttribute('.track-site a', 'href'), 'https://www.ilogen.com/web/personal/tkSearch');
+  assert.equal(await page.getAttribute('.track-site a', 'target'), '_blank');
   await shot(page, '4-배송조회.png');
   await page.context().close();
 });
@@ -191,7 +193,7 @@ test('배송 조회: 입금 전 안내, 정보가 틀리면 없음', async () =>
   const t = await page.innerText('#track-result');
   assert.match(t, /입금 확인 전/);
   assert.match(t, /카카오뱅크 3333-12-3456789/);
-  assert.match(t, /7,000원/);
+  assert.match(t, /6,500원/);
 
   await page.fill('#t-phone', '010-9999-9999');
   await page.click('#track-btn');
@@ -230,43 +232,66 @@ test('고르는 사이 가격이 바뀌면 바뀐 금액을 보여주고 다시 
   await page.waitForSelector(card('C2'));
   await page.click(plus('C2'));
   await page.click('#to-checkout');
-  assert.equal(await page.textContent('#sum-total'), '7,000원');
+  assert.equal(await page.textContent('#sum-total'), '6,500원');
   server.env.sheet('상품').getRange(3, 5).setValue(3500); // 진저브레드맨 3,000 → 3,500원
   await fillOrderForm(page, { name: '최영희', phone: '010-1111-2222', addr1: '광주시 북구 별길 9' });
   const before = orders().length;
   await page.click('#submit-btn');
   await page.waitForFunction(() => document.querySelector('#form-error').textContent.includes('바뀌었어요'));
-  assert.equal(await page.textContent('#sum-total'), '7,500원');
+  assert.equal(await page.textContent('#sum-total'), '7,000원');
   assert.equal(orders().length, before);
   await page.click('#submit-btn');
   await page.waitForSelector('#step-done:not([hidden])');
-  assert.match(await page.innerText('#done'), /7,500원/);
+  assert.match(await page.innerText('#done'), /7,000원/);
   server.env.sheet('상품').getRange(3, 5).setValue(3000);
   await page.context().close();
 });
 
-test('무료배송 기준을 넘으면 장바구니·금액 확인에서 배송비 무료', async () => {
-  server.env.setSetting('배송비', '3500');
-  server.env.setSetting('무료배송기준', '100000');
+test('10만원 이상이면 금액 확인에서 배송비 무료 (고르는 화면은 쿠키 금액만)', async () => {
   const page = await openPage();
   try {
     await page.waitForSelector(card('C4'));
     for (let i = 0; i < 5; i++) await page.click(plus('C4')); // 90,000원
-    assert.equal(await page.textContent('#cart-total'), '총 93,500원');
-    assert.equal(await page.textContent('#cart-ship'), '배송비 3,500원 포함');
-    await page.click(plus('C4')); // 108,000원
-    assert.equal(await page.textContent('#cart-total'), '총 108,000원');
-    assert.equal(await page.textContent('#cart-ship'), '배송비 무료');
+    assert.equal(await page.textContent('#cart-total'), '90,000원');
     await page.click('#to-checkout');
-    assert.match(await page.innerText('#summary'), /배송비 \(100,000원 이상 무료\)\s+무료/);
+    assert.match(await page.innerText('#summary'), /배송비\s+3,500원/);
+    assert.equal(await page.textContent('#sum-total'), '93,500원');
+    await page.click('#back-to-pick');
+    await page.click(plus('C4')); // 108,000원
+    assert.equal(await page.textContent('#cart-total'), '108,000원');
+    await page.click('#to-checkout');
+    assert.match(await page.innerText('#summary'), /배송비\s+무료\s+\(10만원 이상 무료 배송\)/);
+    assert.equal(await page.textContent('#sum-total'), '108,000원');
     await fillOrderForm(page, { name: '정하늘', phone: '010-3333-4444', addr1: '인천시 연수구 별빛로 5' });
     await page.click('#submit-btn');
     await page.waitForSelector('#step-done:not([hidden])');
     assert.match(await page.innerText('#done'), /108,000원/);
     assert.equal(orders().at(-1)['배송비'], 0);
   } finally {
-    server.env.setSetting('배송비', '4000');
-    server.env.setSetting('무료배송기준', '');
+    await page.context().close();
+  }
+});
+
+test('제주도 주소를 넣으면 배송비 4,500원으로 바뀌고, 10만원 이상이면 제주도도 무료', async () => {
+  const page = await openPage();
+  try {
+    await page.waitForSelector(card('C1'));
+    await page.click(plus('C1')); // 3,500원
+    await page.click('#to-checkout');
+    assert.equal(await page.textContent('#sum-total'), '7,000원');
+    await fillOrderForm(page, { name: '고제주', phone: '010-5555-6666', addr1: '제주특별자치도 제주시 첨단로 242' });
+    await page.fill('#f-zip', '63309');
+    assert.match(await page.innerText('#summary'), /배송비 \(제주도\)\s+4,500원/);
+    assert.equal(await page.textContent('#sum-total'), '8,000원');
+    assert.equal(await page.textContent('#submit-btn'), '8,000원 주문하기');
+    await shot(page, '6-제주배송비.png', false);
+    await page.click('#submit-btn');
+    await page.waitForSelector('#step-done:not([hidden])');
+    assert.match(await page.innerText('#done'), /8,000원/);
+    const last = orders().at(-1);
+    assert.equal(last['배송비'], 4500);
+    assert.equal(last['주소'], '(63309) 제주특별자치도 제주시 첨단로 242');
+  } finally {
     await page.context().close();
   }
 });

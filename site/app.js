@@ -329,10 +329,33 @@
     });
     const count = lines.reduce((s, l) => s + l.qty, 0);
     const subtotal = lines.reduce((s, l) => s + l.amount, 0);
+    return { lines, count, subtotal };
+  }
+
+  /** 제주도 주소인지 (서버 Code.gs 의 isJeju_ 와 똑같이 맞춰야 해요) */
+  function isJeju(address) {
+    const a = String(address || '').trim();
+    const zip = a.match(/^\((\d{5})\)/);
+    if (zip && Number(zip[1]) >= 63000 && Number(zip[1]) <= 63644) return true;
+    const rest = a.replace(/^\(\d{5}\)\s*/, '');
+    return /^제주/.test(rest) || /제주특별자치도|제주도|제주시|서귀포/.test(rest);
+  }
+
+  /** 주문서 단계의 금액: 상품 금액 + 배송비(주소가 제주도면 제주 배송비, 무료배송 기준 이상이면 0원) */
+  function checkoutTotals() {
+    const t = totals();
     const shop = state.shop || {};
     const freeOver = Number(shop.freeShippingOver || 0); // 무료배송 기준 (0 이면 없음)
-    const shipping = !count || (freeOver > 0 && subtotal >= freeOver) ? 0 : Number(shop.shippingFee || 0);
-    return { lines, count, subtotal, shipping, freeOver, total: subtotal + shipping };
+    const hasJejuFee = shop.jejuShippingFee !== undefined && shop.jejuShippingFee !== null;
+    const jeju = hasJejuFee && isJeju(readForm().address);
+    let shipping = jeju ? Number(shop.jejuShippingFee) : Number(shop.shippingFee || 0);
+    if (!t.count || (freeOver > 0 && t.subtotal >= freeOver)) shipping = 0;
+    return Object.assign(t, { shipping, freeOver, jeju, total: t.subtotal + shipping });
+  }
+
+  /** 100000 → '10만원', 그 밖에는 '12,500원' */
+  function shortWon(n) {
+    return n % 10000 === 0 ? (n / 10000) + '만원' : won(n);
   }
 
   function updateCart() {
@@ -341,8 +364,7 @@
     $('#cartbar').hidden = !show;
     document.body.classList.toggle('has-cartbar', show);
     $('#cart-count').textContent = '쿠키 ' + t.count + '개 담음';
-    $('#cart-total').textContent = '총 ' + won(t.total);
-    $('#cart-ship').textContent = t.shipping ? '배송비 ' + won(t.shipping) + ' 포함' : '배송비 무료';
+    $('#cart-total').textContent = won(t.subtotal); // 고르는 화면에서는 쿠키 금액만 (배송비는 주문서에서)
   }
 
   /* ---------------- 단계 이동 ---------------- */
@@ -383,14 +405,15 @@
 
   /* ---------------- ② 총 금액 확인 ---------------- */
   function renderSummary() {
-    const t = totals();
+    const t = checkoutTotals();
     $('#summary').replaceChildren(
       el('ul', { class: 'sum-lines' }, t.lines.map((l) =>
         el('li', null, el('span', null, l.name + ' × ' + l.qty), el('span', null, won(l.amount))))),
       el('div', { class: 'sum-row' }, el('span', null, '상품 금액'), el('span', null, won(t.subtotal))),
       el('div', { class: 'sum-row' },
-        el('span', null, '배송비', t.freeOver > 0 ? el('small', { class: 'sum-note' }, ' (' + won(t.freeOver) + ' 이상 무료)') : null),
+        el('span', null, t.jeju ? '배송비 (제주도)' : '배송비'),
         el('span', null, t.shipping ? won(t.shipping) : '무료')),
+      t.freeOver > 0 ? el('p', { class: 'sum-free' }, '(' + shortWon(t.freeOver) + ' 이상 무료 배송)') : null,
       el('div', { class: 'sum-total' }, el('span', null, '총 결제 금액'), el('strong', { id: 'sum-total' }, won(t.total))));
     $('#submit-btn').textContent = won(t.total) + ' 주문하기';
   }
@@ -459,7 +482,7 @@
     const errors = validate(d);
     showFieldErrors(errors);
     if (Object.keys(errors).length) return;
-    const t = totals();
+    const t = checkoutTotals();
     if (!t.count) { backToPick(); return; }
     if (!state.rid) state.rid = newRid();
 
@@ -498,7 +521,7 @@
     } finally {
       state.submitting = false;
       btn.disabled = false;
-      if (state.step === 'checkout') btn.textContent = won(totals().total) + ' 주문하기';
+      if (state.step === 'checkout') btn.textContent = won(checkoutTotals().total) + ' 주문하기';
     }
   }
 
@@ -604,6 +627,15 @@
     res.orders.forEach((o) => box.append(trackCard(o, res)));
   }
 
+  /** 운송장번호 아래 택배사 배송조회 사이트 링크 (config.js 의 trackingLink) */
+  function trackingLink() {
+    const link = CFG.trackingLink || {};
+    if (!link.url) return null;
+    return el('div', { class: 'track-site' },
+      el('p', { class: 'track-help' }, '운송장번호를 복사한 뒤 아래 사이트에서 붙여넣어 조회하세요.'),
+      el('a', { class: 'btn btn-small btn-primary', href: link.url, target: '_blank', rel: 'noopener' }, (link.label || '택배사 배송조회') + ' →'));
+  }
+
   function trackCard(o, res) {
     let badge;
     let info;
@@ -619,7 +651,8 @@
         el('div', null, (res.carrier || '택배') + ' 운송장번호'),
         el('div', { class: 'track-no' },
           el('strong', null, o.trackingNo),
-          el('button', { type: 'button', class: 'btn btn-small btn-line', onclick: () => copyText(o.trackingNo, '운송장번호를 복사했어요') }, '복사')));
+          el('button', { type: 'button', class: 'btn btn-small btn-line', onclick: () => copyText(o.trackingNo, '운송장번호를 복사했어요') }, '복사')),
+        trackingLink());
     } else if (o.status === '입금확인') {
       badge = el('span', { class: 'status paid' }, '발송 준비 중');
       info = el('div', { class: 'track-info' }, '입금이 확인됐어요! 정성껏 준비해서 보내드릴게요. 보내면 여기에 운송장번호가 나와요.');
@@ -682,6 +715,7 @@
           if (data.buildingName && data.apartment === 'Y') addr += ' (' + data.buildingName + ')';
           $('#f-addr1').value = addr;
           layer.hidden = true;
+          if (state.step === 'checkout') renderSummary(); // 제주도면 배송비가 바뀌어요
           $('#f-addr2').focus();
         },
         width: '100%',
@@ -719,6 +753,9 @@
     $('#postcode-close').addEventListener('click', () => { $('#postcode-layer').hidden = true; });
     ['#f-phone', '#t-phone'].forEach((sel) => {
       $(sel).addEventListener('input', (e) => { e.target.value = formatPhone(e.target.value); });
+    });
+    ['#f-zip', '#f-addr1', '#f-addr2'].forEach((sel) => {
+      $(sel).addEventListener('input', () => { if (state.step === 'checkout') renderSummary(); }); // 제주도 배송비
     });
     ['#f-name', '#f-phone', '#f-addr1', '#f-agree'].forEach((sel) => {
       $(sel).addEventListener('change', () => {

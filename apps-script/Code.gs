@@ -7,7 +7,7 @@
  *  편집기에 붙여넣고 저장하세요. 자세한 순서는 README.md 1단계를 보세요.
  *
  *  시트 구성 (setup 을 실행하면 자동으로 만들어져요)
- *   - 설정         : 주문받기, 마감일시, 계좌, 배송비, 무료배송기준, 택배사, 입금확인키
+ *   - 설정         : 주문받기, 마감일시, 계좌, 배송비, 제주배송비, 무료배송기준, 택배사, 입금확인키
  *   - 상품         : 사이트에 보이는 쿠키 목록 (여기를 고치면 사이트에 바로 반영)
  *   - 주문접수     : 들어온 모든 주문 (상태: 입금대기 / 입금확인 / 취소)
  *   - 입금확인     : 입금이 확인된 주문만, 주문번호 순서대로 (엑셀로 내려받는 시트)
@@ -15,7 +15,7 @@
  * ================================================================
  */
 
-const VERSION = '2026-12-02c';
+const VERSION = '2026-12-02d';
 
 const SHEETS = {
   settings: '설정',
@@ -53,9 +53,10 @@ const SETTING_ROWS = [
   ['은행', '카카오뱅크', '손님에게 보여줄 입금 은행'],
   ['계좌번호', '3333-00-0000000', '⚠️ 실제 가게 계좌번호로 꼭 바꿔주세요'],
   ['예금주', '홍길동', '⚠️ 실제 예금주 이름으로 꼭 바꿔주세요'],
-  ['배송비', '4000', '숫자만 적어주세요. 0이면 무료배송'],
-  ['무료배송기준', '', '상품 금액이 이 금액 이상이면 배송비 0원. 예) 100000  — 비워두면 사용 안 함'],
-  ['택배사', '우체국택배', '배송 조회 화면에 운송장번호와 함께 보여요'],
+  ['배송비', '3500', '숫자만 적어주세요. 0이면 무료배송'],
+  ['제주배송비', '4500', '제주도 주소일 때 배송비. 비워두면 일반 배송비와 같아요'],
+  ['무료배송기준', '100000', '상품 금액이 이 금액 이상이면 배송비 0원 (제주도 포함). 비워두면 사용 안 함'],
+  ['택배사', '로젠택배', '배송 조회 화면에 운송장번호와 함께 보여요'],
   ['입금확인키', '', '자동으로 만들어져요. 아이폰 단축어에 넣는 비밀번호라 다른 사람에게 알려주면 안 돼요.'],
 ];
 
@@ -218,6 +219,7 @@ function apiShop_() {
     closedReason: closed,
     deadline: s.deadline ? fmt_(s.deadline, 'M월 d일 HH:mm') : '',
     shippingFee: s.shippingFee,
+    jejuShippingFee: s.jejuShippingFee,
     freeShippingOver: s.freeShippingOver,
     bank: s.bank,
     carrier: s.carrier,
@@ -282,7 +284,7 @@ function apiOrder_(body) {
     }
 
     const subtotal = lines.reduce(function (sum, l) { return sum + l.price * l.qty; }, 0);
-    const shipping = shippingFor_(s, subtotal);
+    const shipping = shippingFor_(s, subtotal, address);
     const total = subtotal + shipping;
     if (body.expectedTotal !== undefined && body.expectedTotal !== null && Number(body.expectedTotal) !== total) {
       return fail_('PRICE_CHANGED', '그사이 가격이나 배송비가 바뀌었어요. 바뀐 금액을 확인하고 다시 주문해 주세요.');
@@ -625,21 +627,36 @@ function readSettingMap_(sheet) {
 function getSettings_() {
   const m = readSettingMap_(getSheet_(SHEETS.settings));
   const v = function (k) { return m[k] ? m[k].value : ''; };
+  const shippingFee = Math.max(0, toInt_(v('배송비'), 0));
   return {
     open: isYes_(v('주문받기')),
     deadline: parseDateTime_(v('주문마감일시')),
     bank: { name: str_(v('은행')), account: str_(v('계좌번호')), holder: str_(v('예금주')) },
-    shippingFee: Math.max(0, toInt_(v('배송비'), 0)),
+    shippingFee: shippingFee,
+    jejuShippingFee: Math.max(0, toInt_(v('제주배송비'), shippingFee)), // 비어 있으면 일반 배송비
     freeShippingOver: Math.max(0, toInt_(v('무료배송기준'), 0)), // 0 이면 사용 안 함
     carrier: str_(v('택배사')),
     depositKey: str_(v('입금확인키')),
   };
 }
 
-/** 배송비: 상품 금액이 무료배송 기준 이상이면 0원 */
-function shippingFor_(s, subtotal) {
+/** 배송비: 상품 금액이 무료배송 기준 이상이면 0원(제주도 포함), 아니면 제주도는 제주배송비 */
+function shippingFor_(s, subtotal, address) {
   if (s.freeShippingOver > 0 && subtotal >= s.freeShippingOver) return 0;
-  return s.shippingFee;
+  return isJeju_(address) ? s.jejuShippingFee : s.shippingFee;
+}
+
+/**
+ * 제주도 주소인지 판별 (사이트 app.js 의 isJeju 와 똑같이 맞춰야 해요)
+ *  - 맨 앞 (우편번호)가 63000~63644 이거나
+ *  - 주소가 '제주'로 시작하거나, 제주특별자치도·제주도·제주시·서귀포 가 들어 있으면 제주도
+ */
+function isJeju_(address) {
+  const a = str_(address);
+  const zip = a.match(/^\((\d{5})\)/);
+  if (zip && Number(zip[1]) >= 63000 && Number(zip[1]) <= 63644) return true;
+  const rest = a.replace(/^\(\d{5}\)\s*/, '');
+  return /^제주/.test(rest) || /제주특별자치도|제주도|제주시|서귀포/.test(rest);
 }
 
 function closedReason_(s, now) {

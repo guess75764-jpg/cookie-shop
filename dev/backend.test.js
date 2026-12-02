@@ -9,6 +9,9 @@ function freshEnv(opts) {
   env.call('setup');
   env.setSetting('계좌번호', '3333-12-3456789');
   env.setSetting('예금주', '김사장');
+  // 아래 테스트들은 '배송비 4,000원 고정' 기준으로 계산해요 (무료배송·제주는 따로 테스트)
+  env.setSetting('배송비', '4000');
+  env.setSetting('무료배송기준', '');
   return env;
 }
 
@@ -52,7 +55,10 @@ test('처음 설정: 시트 5개, 입금확인키, 시간대, 메뉴', () => {
   env.call('setup');
   assert.equal(env.depositKey(), key);
   assert.equal(env.getSetting('배송비'), '3000');
-  assert.equal(env.sheet('설정').rowsAsObjects().length, 9);
+  assert.equal(env.sheet('설정').rowsAsObjects().length, 10);
+  assert.equal(env.getSetting('제주배송비'), '4500');
+  assert.equal(env.getSetting('무료배송기준'), '100000');
+  assert.equal(env.getSetting('택배사'), '로젠택배');
   assert.equal(env.sheet('상품').rowsAsObjects().length, 4);
 
   env.call('onOpen');
@@ -82,7 +88,7 @@ test('사이트 첫 화면 정보(shop)', () => {
   assert.equal(shop.open, true);
   assert.equal(shop.shippingFee, 4000);
   assert.deepEqual(shop.bank, { name: '카카오뱅크', account: '3333-12-3456789', holder: '김사장' });
-  assert.equal(shop.carrier, '우체국택배');
+  assert.equal(shop.carrier, '로젠택배');
   assert.deepEqual(shop.products.map((p) => p.code), ['C1', 'C2', 'C3', 'C4']);
   assert.equal(shop.products[0].remaining, 50);
   assert.equal(shop.products[2].remaining, null, '재고 칸이 비면 무제한(null)');
@@ -212,6 +218,49 @@ test('무료배송 기준: 상품 금액이 기준 이상이면 배송비 0원',
   assert.equal(env.get({ action: 'shop' }).freeShippingOver, 0);
   r = order(env, { items: [{ code: 'C1', qty: 1 }], expectedTotal: 7000 });
   assert.equal(r.order.shippingFee, 3500);
+});
+
+test('제주도 주소면 제주 배송비, 제주도도 무료배송 기준 이상이면 0원', () => {
+  const env = freshEnv();
+  env.setSetting('배송비', '3500');
+  env.setSetting('제주배송비', '4500');
+  env.setSetting('무료배송기준', '100000');
+  assert.equal(env.get({ action: 'shop' }).jejuShippingFee, 4500);
+  const one = [{ code: 'C1', qty: 1 }]; // 3,500원
+  // 우편번호로 판별
+  let r = order(env, { address: '(63309) 제주특별자치도 제주시 첨단로 242', items: one, expectedTotal: 8000 });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.order.shippingFee, 4500);
+  // 우편번호 없이 주소 글자로 판별
+  r = order(env, { address: '제주 서귀포시 중앙로 1', items: one, expectedTotal: 8000 });
+  assert.equal(r.order.shippingFee, 4500);
+  // 제주도라도 10만원 이상이면 무료
+  r = order(env, { address: '(63309) 제주특별자치도 제주시 첨단로 242', items: [{ code: 'C1', qty: 20 }, { code: 'C2', qty: 10 }], expectedTotal: 100000 });
+  assert.equal(r.order.shippingFee, 0);
+  // 제주가 아니면 일반 배송비
+  r = order(env, { address: '(04524) 서울특별시 중구 세종대로 110', items: one, expectedTotal: 7000 });
+  assert.equal(r.order.shippingFee, 3500);
+  // 화면이 제주 배송비를 모른 채 계산해 보내면 금액이 다르다고 알려줌
+  r = order(env, { address: '(63309) 제주특별자치도 제주시 첨단로 242', items: one, expectedTotal: 7000 });
+  assert.equal(r.code, 'PRICE_CHANGED');
+  // 제주배송비 칸을 비우면 일반 배송비와 같음
+  env.setSetting('제주배송비', '');
+  assert.equal(env.get({ action: 'shop' }).jejuShippingFee, 3500);
+  r = order(env, { address: '(63309) 제주특별자치도 제주시 첨단로 242', items: one, expectedTotal: 7000 });
+  assert.equal(r.order.shippingFee, 3500);
+});
+
+test('제주도 주소 판별 함수', () => {
+  const env = freshEnv();
+  const j = (a) => env.call('isJeju_', a);
+  assert.equal(j('(63000) 제주특별자치도 제주시'), true);
+  assert.equal(j('(63644) 아무 주소'), true);
+  assert.equal(j('(63645) 아무 주소'), false);
+  assert.equal(j('(04524) 서울특별시 중구 세종대로 110'), false);
+  assert.equal(j('제주시 애월읍 1'), true);
+  assert.equal(j('서귀포시 중앙로 1'), true);
+  assert.equal(j('경남 거제시 계룡로 1'), false);
+  assert.equal(j(''), false);
 });
 
 test('그사이 가격이 바뀌면 PRICE_CHANGED (기록·재고 변화 없음)', () => {
@@ -409,7 +458,7 @@ test('배송 조회: 이름+전화번호, 상태, 운송장번호', () => {
 
   let r = env.post({ action: 'track', name: '김 민지', phone: '01012345678' });
   assert.equal(r.ok, true);
-  assert.equal(r.carrier, '우체국택배');
+  assert.equal(r.carrier, '로젠택배');
   assert.deepEqual(r.orders.map((o) => o.orderNo), [2, 1], '최근 주문부터');
   assert.equal(r.orders[1].status, '입금확인');
   assert.equal(r.orders[1].trackingNo, '6012345678901');
